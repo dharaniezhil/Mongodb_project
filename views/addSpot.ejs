@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add New Spot</title>
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" 
+          crossorigin=""/>
+    
+    <style>
+        body {
+            font-family: "Poppins", sans-serif;
+            background: linear-gradient(135deg, #fff6f9, #f3f8ff, #fef9f3);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 40px;
+        }
+
+        h1 {
+            color: #444;
+            margin-bottom: 30px;
+        }
+
+        form {
+            background: #fdfbfbcc;
+            backdrop-filter: blur(5px);
+            padding: 30px;
+            border-radius: 12px;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #333;
+            margin-top: 15px;
+        }
+
+        input[type="text"], input[type="url"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6mm;
+            box-sizing: border-box;
+            transition: border-color 0.2s;
+        }
+        
+        input:focus {
+            border-color: #a8dadc;
+            outline: none;
+        }
+
+        button[type="submit"] {
+            background-color: #a8dadc;
+            color: #1d3557;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+            width: 100%;
+            margin-top: 25px;
+        }
+
+        button[type="submit"]:hover {
+            background-color: #92c9cb;
+            transform: translateY(-1px);
+        }
+
+        /* Map Styles */
+        #map {
+            height: 300px;
+            width: 100%;
+            border-radius: 8px;
+            margin-top: 10px;
+            margin-bottom: 20px;
+            border: 1px solid #ddd;
+        }
+        .map-helper {
+            text-align: center;
+            font-size: 0.9em;
+            color: #555;
+            margin-top: 20px;
+            padding-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+
+<h1>Add New Spot</h1>
+
+<form action="/add" method="POST">
+    <label for="name">Name:</label>
+    <input type="text" id="name" name="name" required>
+
+    <label for="description">Description:</label>
+    <input type="text" id="description" name="description">
+
+    <label for="category">Category:</label>
+    <input type="text" id="category" name="category">
+
+    <label for="location">Location:</label>
+    <input type="text" id="location" name="location">
+
+    <label for="tags">Tags (comma-separated):</label>
+    <input type="text" id="tags" name="tags">
+
+    <label for="image_url">Image URL:</label>
+    <input type="text" id="image_url" name="image_url">
+
+    <label for="added_by">Added By:</label>
+    <input type="text" id="added_by" name="added_by">
+
+    <div class="map-helper">
+        Click on the map to set the exact spot location. 
+        Selected Coordinates: <strong id="coords-display">N/A</strong>
+    </div>
+
+    <div id="map"></div>
+
+    <input type="hidden" id="latitude-input" name="latitude" value="51.505" required>
+    <input type="hidden" id="longitude-input" name="longitude" value="-0.09" required>
+
+    <button type="submit">Add Spot</button>
+</form>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        crossorigin="">
+</script>
+
+<script>
+    // Default starting coordinates (e.g., center of a large area or empty location)
+    const defaultLat = 51.505; 
+    const defaultLng = -0.09;
+
+    // Set initial values and display
+    document.getElementById('latitude-input').value = defaultLat;
+    document.getElementById('longitude-input').value = defaultLng;
+    document.getElementById('coords-display').textContent = `${defaultLat.toFixed(4)}, ${defaultLng.toFixed(4)}`;
+
+    // 1. Initialize the map
+    const map = L.map('map').setView([defaultLat, defaultLng], 10);
+
+    // 2. Add the OpenStreetMap tile layer
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(map);
+
+    // 3. Add an initial marker
+    let marker = L.marker([defaultLat, defaultLng]).addTo(map);
+
+    // Function to update the hidden form fields and display
+    function updateCoordinates(lat, lng) {
+        document.getElementById('latitude-input').value = lat.toFixed(6);
+        document.getElementById('longitude-input').value = lng.toFixed(6);
+        document.getElementById('coords-display').textContent = `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+    }
+    
+    // 4. Handle map click event
+    map.on('click', function(e) {
+        const lat = e.latlng.lat;
+        const lng = e.latlng.lng;
+        
+        // Move the marker to the new clicked location
+        marker.setLatLng([lat, lng]);
+        
+        // Update form fields
+        updateCoordinates(lat, lng);
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Spot</title>
+    <link rel="stylesheet" href="/css/style.css">
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" 
+          crossorigin=""/>
+
+    <style>
+        /* 🌸 Pastel Theme Styles (Rest of your existing styles) */
+        body {
+            font-family: "Poppins", sans-serif;
+            background: linear-gradient(135deg, #fff6f9, #f3f8ff, #fef9f3);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 30px;
+            animation: fadeIn 1s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .container {
+            background: #ffffffcc;
+            backdrop-filter: blur(10px);
+            padding: 30px 40px;
+            border-radius: 20px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 500px;
+            transition: all 0.3s ease;
+        }
+
+        .container:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 6px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 1.8rem;
+            color: #444;
+            margin-bottom: 20px;
+        }
+
+        form label {
+            font-weight: 600;
+            color: #555;
+            display: block;
+            margin-bottom: 5px;
+            margin-top: 10px;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            font-size: 1rem;
+            background-color: #fffdfd;
+            margin-bottom: 15px;
+            transition: all 0.2s ease;
+        }
+
+        input:focus, textarea:focus {
+            border-color: #ffb3c6;
+            box-shadow: 0 0 0 3px #ffe3ed;
+            outline: none;
+        }
+
+        button {
+            display: block;
+            width: 100%;
+            background: linear-gradient(to right, #ffcce7, #ffe8b3);
+            border: none;
+            border-radius: 10px;
+            color: #333;
+            font-weight: 600;
+            padding: 10px 15px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        button:hover {
+            background: linear-gradient(to right, #ffbad8, #ffdea1);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(255, 182, 193, 0.3);
+        }
+
+        a {
+            display: block;
+            text-align: center;
+            margin-top: 20px;
+            color: #666;
+            text-decoration: none;
+            transition: color 0.2s ease;
+        }
+
+        a:hover {
+            color: #ff85b3;
+            text-decoration: underline;
+        }
+
+        /* Map Specific Styles */
+        #map {
+            height: 300px; 
+            width: 100%;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid #ddd;
+        }
+        .map-helper {
+            text-align: center;
+            font-size: 0.9em;
+            color: #555;
+            margin-bottom: 10px;
+        }
+        
+        /* 🎯 NEW IMAGE PREVIEW STYLE */
+        .image-preview {
+            max-width: 100%;
+            height: auto;
+            border-radius: 8px;
+            margin-top: 10px;
+            margin-bottom: 15px;
+            display: block;
+            border: 1px solid #eee;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Edit <%= spot.name %></h1>
+        <form action="/edit/<%= spot._id %>?_method=PUT" method="POST">
+            <label>Name:</label>
+            <input type="text" name="name" value="<%= spot.name || '' %>" required>
+
+            <label>Description:</label>
+            <textarea name="description" rows="3"><%= spot.description || '' %></textarea>
+
+            <label>Category:</label>
+            <input type="text" name="category" value="<%= spot.category || '' %>">
+
+            <label>Location:</label>
+            <input type="text" name="location" value="<%= spot.location || '' %>">
+
+            <label>Tags (comma-separated):</label>
+            <input type="text" name="tags" value="<%= Array.isArray(spot.tags) ? spot.tags.join(', ') : '' %>">
+
+            <label>Image URL:</label>
+            <input type="text" name="image_url" value="<%= spot.image_url || '' %>">
+
+            <% if (spot.image_url) { %>
+                <img src="<%= spot.image_url %>" alt="Current Image Preview" class="image-preview">
+            <% } %>
+
+            <label>Added By:</label>
+            <input type="text" name="added_by" value="<%= spot.added_by || '' %>">
+
+            <label>Coordinates:</label>
+            <div class="map-helper">
+                Click on the map to place the marker and update coordinates. 
+                Current: <strong id="coords-display">N/A</strong>
+            </div>
+
+            <div id="map"></div>
+
+            <input type="hidden" id="latitude-input" name="latitude" value="<%= spot.latitude || '0' %>" required>
+            <input type="hidden" id="longitude-input" name="longitude" value="<%= spot.longitude || '0' %>" required>
+
+            <button type="submit">💾 Update Spot</button>
+        </form>
+        <a href="/">← Back to Home</a>
+    </div>
+    
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            crossorigin="">
+    </script>
+
+    <script>
+        // Use current spot data or sensible defaults if missing
+        const initialLat = parseFloat("<%= spot.latitude %>") || 51.505;
+        const initialLng = parseFloat("<%= spot.longitude %>") || -0.09;
+        const initialZoom = 12;
+
+        // Update display with initial coordinates
+        document.getElementById('coords-display').textContent = `${initialLat.toFixed(4)}, ${initialLng.toFixed(4)}`;
+
+        const map = L.map('map').setView([initialLat, initialLng], initialZoom);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(map);
+
+        let marker = L.marker([initialLat, initialLng]).addTo(map);
+
+        function updateCoordinates(lat, lng) {
+            document.getElementById('latitude-input').value = lat.toFixed(6);
+            document.getElementById('longitude-input').value = lng.toFixed(6);
+            document.getElementById('coords-display').textContent = `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+        }
+        
+        map.on('click', function(e) {
+            const lat = e.latlng.lat;
+            const lng = e.latlng.lng;
+            
+            marker.setLatLng([lat, lng]);
+            updateCoordinates(lat, lng);
+        });
+    </script>
+</body>
+</html>
